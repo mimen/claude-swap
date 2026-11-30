@@ -82,6 +82,17 @@ def test_item_exists_false_on_rc44_and_errors():
 # ---------------------------------------------------------------------------
 
 
+def test_set_password_rejects_line_break_before_security_i():
+    # security -i splits stdin with fgets. A newline inside the quoted -a/-s
+    # value starts a second command (measured: account "x\\nhelp\\n" runs help).
+    with patch("claude_swap.macos_keychain.subprocess.run") as run:
+        run.return_value = _completed(0)
+        for account, service in (("x\nhelp\n", "svc"), ("acct", "svc\nhelp\n")):
+            with pytest.raises(macos_keychain.KeychainError):
+                macos_keychain.set_password(service, account, "short-secret")
+        run.assert_not_called()
+
+
 def test_set_password_small_payload_uses_security_i_stdin():
     with patch("claude_swap.macos_keychain.subprocess.run") as run:
         run.return_value = _completed(0)

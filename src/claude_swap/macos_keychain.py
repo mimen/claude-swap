@@ -163,6 +163,13 @@ def set_password(service: str, account: str, password: str) -> None:
     argv only for payloads that would overflow the stdin line buffer. Raises
     :class:`KeychainError` on a non-zero exit or a timeout.
     """
+    # security -i reads stdin with fgets, so a newline inside a quoted -a/-s
+    # value is a new command. Measured: account "x\nhelp\n" runs help. Quotes
+    # cannot hide it; the line is split before parsing. \r\n includes \n.
+    if "\n" in account or "\n" in service:
+        raise KeychainError(
+            "refusing a keychain account or service that contains a line break"
+        )
     hex_value = password.encode("utf-8").hex()
     # `-X` passes the value as hex, avoiding any escaping issues for the secret.
     command = (
