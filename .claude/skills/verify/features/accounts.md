@@ -29,6 +29,6 @@ Proof: `list` shows `1: bee (verify-b@token.local)` after the swap; `switch` ret
 
 ## Gotchas
 
-- `cswapbox` accepts only `add-token sk-ant-api03-VERIFYFAKE… --email …@token.local`. `add` captures whatever account is logged in, and an OAuth setup token triggers usage and refresh calls.
+- `cswapbox` accepts only `add-token sk-ant-api03-VERIFYFAKE… --email …@token.local [--slot N]`. `add` captures whatever account is logged in, and an OAuth setup token triggers usage and refresh calls.
 - The ".prev retention" and "migration deferred" warnings in the log are the expected Keychain-denied fallback, not failures.
 - `remove N` asks `[y/N]` on stdin and waits forever without an answer. Drive it as `echo y | cswapbox run $S $P remove N`; with no argument it also prompts for the slot.

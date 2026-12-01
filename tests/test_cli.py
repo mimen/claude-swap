@@ -889,6 +889,16 @@ class TestSubcommandAliases:
             "--add-token", "sk-tok", "--slot", "3",
         ]
 
+    @pytest.mark.parametrize("verb", ["remove", "rm", "disable", "enable", "export", "import"])
+    @pytest.mark.parametrize("flag", ["--help", "-h"])
+    def test_value_verb_help_prints_usage(self, verb, flag, capsys):
+        """`cswap remove --help` prints usage instead of "expected one argument"."""
+        with patch.object(sys, "argv", ["claude-swap", verb, flag]), \
+             pytest.raises(SystemExit) as exc:
+            cli.main()
+        assert exc.value.code == 0
+        assert "Multi-Account Switcher" in capsys.readouterr().out
+
     def test_translate_unknown_verb_unchanged(self):
         """An unrecognized first token is left for the parser to reject."""
         assert cli._translate_subcommand(["bogus"]) == ["bogus"]

@@ -19,7 +19,7 @@ cswap's credential store falls back to `.enc` files under the scratch `HOME` whe
 The sandbox still allows `launchctl`, and `launch_agent` targets the real `gui/<uid>` domain whatever `HOME` says, so `cswapbox` also enforces an allowlist before it executes anything. `run` and `boxed-cswap` refuse with exit 3 unless the command is one of these:
 
 - `list`, `status`, `alias`, `swap`, `move`, `map`, `unmap`, `unclaimed`, `disable`, `enable`, `switch`, `tui`, `remove <one account>`.
-- `add-token sk-ant-api03-VERIFYFAKE… --email …@token.local`, exactly.
+- `add-token sk-ant-api03-VERIFYFAKE… --email …@token.local`, optionally followed by `--slot N`, exactly.
 - `config` `list`, `get`, or `path`, plus `set` and `unset` of `autoswitch.*` and `ui.theme` only. `hooks.postSwitch` is refused because a hook runs an arbitrary executable.
 - `menubar --service-status`, exactly.
 

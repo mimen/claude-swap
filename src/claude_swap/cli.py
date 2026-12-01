@@ -92,6 +92,9 @@ def _translate_subcommand(argv: list[str]) -> list[str]:
 
     flag = _SUBCOMMAND_FLAGS.get(verb)
     if flag is not None:
+        # `remove --help` would otherwise hand --help to --remove-account as its value.
+        if rest[:1] in (["-h"], ["--help"]):
+            return ["--help"]
         return [flag, *rest]
 
     return argv

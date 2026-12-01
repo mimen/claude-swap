@@ -30,8 +30,8 @@ allowed() {
     list|status|alias|swap|move|map|unmap|unclaimed|disable|enable|switch|tui) ;;
     remove) (( $# == 2 )) || refuse "remove needs exactly one account" ;;
     add-token)
-      [[ $# == 4 && $2 == sk-ant-api03-VERIFYFAKE* && $3 == --email && $4 == *@token.local ]] \
-        || refuse "add-token takes only: add-token sk-ant-api03-VERIFYFAKE… --email …@token.local" ;;
+      [[ ($# == 4 || ($# == 6 && $5 == --slot && $6 == <1->)) && $2 == sk-ant-api03-VERIFYFAKE* && $3 == --email && $4 == *@token.local ]] \
+        || refuse "add-token takes only: add-token sk-ant-api03-VERIFYFAKE… --email …@token.local [--slot N]" ;;
     config)
       case ${2:-list} in
         list|get|path|--json) ;;
