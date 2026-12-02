@@ -66,6 +66,7 @@ from claude_swap.models import (
     SwitchTransaction,
     get_timestamp,
     normalize_alias,
+    same_email,
 )
 from claude_swap.printer import (
     abbreviate_path,
@@ -2007,7 +2008,7 @@ class ClaudeAccountSwitcher:
                 and not (acct.get("uuid") or "").strip()
                 and (
                     expected_email is None
-                    or acct.get("email") == expected_email
+                    or same_email(acct.get("email"), expected_email)
                 )
                 and (
                     expected_org is None
@@ -3004,7 +3005,11 @@ class ClaudeAccountSwitcher:
         organization too: two managed slots may share an email across orgs.
         """
         identity = self._get_current_account()
-        return identity is not None and identity == (email, org_uuid or "")
+        return (
+            identity is not None
+            and same_email(identity[0], email)
+            and identity[1] == (org_uuid or "")
+        )
 
     def _resolved_matches_slot_identity(
         self, account_num: str, resolved: dict
@@ -3047,7 +3052,7 @@ class ClaudeAccountSwitcher:
         # org is indistinguishable from a personal account, so it is
         # unverifiable — never affirmative, never condemning. On a match,
         # record the resolved uuid so future verdicts are uuid-positive.
-        if r_email and r_email == own["email"]:
+        if r_email and same_email(r_email, own["email"]):
             if r_org is None:
                 return None
             if (r_org or "") == own["organizationUuid"]:
@@ -3093,7 +3098,7 @@ class ClaudeAccountSwitcher:
     ) -> str | None:
         """Return the slot key for the account matching (email, organizationUuid), else None."""
         for num, account in data.get("accounts", {}).items():
-            if (account.get("email") == email and
+            if (same_email(account.get("email"), email) and
                     account.get("organizationUuid", "") == organization_uuid):
                 return num
         return None
@@ -3397,7 +3402,7 @@ class ClaudeAccountSwitcher:
 
         matches = [
             num for num, account in data.get("accounts", {}).items()
-            if account.get("email") == identifier
+            if same_email(account.get("email"), identifier)
         ]
 
         if len(matches) == 0:
@@ -3463,7 +3468,7 @@ class ClaudeAccountSwitcher:
             email = account.get("email", "")
 
             # For the active account, prefer live config (backup may lack org fields)
-            if email == live_email and live_email:
+            if same_email(email, live_email) and live_email:
                 account["organizationUuid"] = live_org_uuid
                 account["organizationName"] = live_org_name
                 updated = True
@@ -3623,7 +3628,7 @@ class ClaudeAccountSwitcher:
             if account_num in data.get("accounts", {}):
                 existing = data["accounts"][account_num]
                 existing_email = existing.get("email", "unknown")
-                is_same = (existing_email == current_email
+                is_same = (same_email(existing_email, current_email)
                            and existing.get("organizationUuid", "") == current_org_uuid)
                 if not is_same:
                     existing_tag = self._get_display_tag(
@@ -3660,7 +3665,7 @@ class ClaudeAccountSwitcher:
         if slot is not None:
             prior = data.get("accounts", {}).get(account_num) or {}
             if (
-                prior.get("email") == current_email
+                same_email(prior.get("email"), current_email)
                 and prior.get("organizationUuid", "") == current_org_uuid
             ):
                 existing_alias = prior.get("alias")
@@ -3898,7 +3903,7 @@ class ClaudeAccountSwitcher:
                 existing = data["accounts"][account_num]
                 existing_email = existing.get("email", "unknown")
                 is_same = (
-                    existing_email == email
+                    same_email(existing_email, email)
                     and existing.get("organizationUuid", "") == ""
                 )
                 if not is_same:
@@ -4024,7 +4029,7 @@ class ClaudeAccountSwitcher:
                 data = self._get_sequence_data()
                 matches = [
                     num for num, acc in (data or {}).get("accounts", {}).items()
-                    if acc.get("email") == identifier
+                    if same_email(acc.get("email"), identifier)
                 ]
                 if len(matches) > 1:
                     print(f"Multiple accounts found for '{identifier}':")
@@ -6370,7 +6375,7 @@ class ClaudeAccountSwitcher:
                 data = self._get_sequence_data()
                 matches = [
                     num for num, acc in (data or {}).get("accounts", {}).items()
-                    if acc.get("email") == identifier
+                    if same_email(acc.get("email"), identifier)
                 ]
                 if len(matches) > 1:
                     print(f"Multiple accounts found for '{identifier}':")

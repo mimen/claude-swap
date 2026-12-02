@@ -47,6 +47,20 @@ def normalize_alias(name: str) -> str:
     return normalized
 
 
+def same_email(left: object, right: object) -> bool:
+    """Whether two addresses are the same account email.
+
+    Case-insensitive, matching the credential ownership check. An exact compare
+    treated ``User@x.com`` as a different account from ``user@x.com`` and a
+    switch stored a second copy of the same refresh token.
+    """
+    return (
+        isinstance(left, str)
+        and isinstance(right, str)
+        and left.lower() == right.lower()
+    )
+
+
 class Platform(Enum):
     """Supported platforms."""
 

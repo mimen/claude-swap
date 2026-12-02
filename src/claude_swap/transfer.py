@@ -22,7 +22,7 @@ from claude_swap.exceptions import (
     TransferError,
 )
 from claude_swap.fsutil import replace_with_retry
-from claude_swap.models import Platform, get_timestamp, normalize_alias
+from claude_swap.models import Platform, get_timestamp, normalize_alias, same_email
 from claude_swap.oauth import credential_fingerprint
 
 if TYPE_CHECKING:
@@ -212,7 +212,7 @@ def export_accounts(
 
         is_active = (
             current_identity is not None
-            and current_identity[0] == email
+            and same_email(current_identity[0], email)
             and current_identity[1] == org_uuid
         )
 

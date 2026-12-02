@@ -131,6 +131,17 @@ class TestFindAccountSlot:
     def test_empty_data_is_no_match(self):
         assert ClaudeAccountSwitcher._find_account_slot({}, "user@example.com", "") is None
 
+    def test_email_match_ignores_case(self):
+        # A live config that only differs by case is the same account. Exact
+        # match treated it as unmanaged, and switch then stored a second copy
+        # of the refresh token.
+        assert (
+            ClaudeAccountSwitcher._find_account_slot(
+                self.DATA, "User@Example.com", ""
+            )
+            == "1"
+        )
+
 
 class TestPlatformDetection:
     """Test platform detection."""
