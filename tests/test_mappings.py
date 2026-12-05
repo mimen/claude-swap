@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import unicodedata
 from pathlib import Path
 
 from claude_swap.mappings import MappingStore, normalize_path
@@ -184,6 +186,45 @@ def test_persisted_schema(tmp_path: Path):
     data = json.loads((backup / "mappings.json").read_text())
     assert data["schemaVersion"] == 1
     assert normalize_path(repo) in data["mappings"]
+
+
+def test_same_directory_is_one_mapping_key(tmp_path: Path):
+    """APFS keeps the typed spelling. /Work and /work are one directory."""
+    real = tmp_path / "Work"
+    real.mkdir()
+    folded = tmp_path / "work"
+    if not folded.exists() or not os.path.samefile(real, folded):
+        import pytest
+        pytest.skip("volume is case-sensitive")
+    (real / "src").mkdir()
+    nfd = tmp_path / unicodedata.normalize("NFD", "café")
+    nfc = tmp_path / "café"
+    nfc.mkdir()
+    assert os.path.samefile(nfc, nfd)
+
+    assert normalize_path(folded) == normalize_path(real)
+    assert normalize_path(nfd) == normalize_path(nfc)
+
+    store = MappingStore(tmp_path / "backup")
+    store.set(real, "a@x.com", "")
+    assert store.get(folded)["email"] == "a@x.com"
+    match = store.resolve(folded / "src")
+    assert match is not None
+    assert match[1]["email"] == "a@x.com"
+
+    # A key written before this fold still has to find the directory.
+    import json
+    backup = tmp_path / "stale"
+    backup.mkdir()
+    (backup / "mappings.json").write_text(
+        json.dumps({"schemaVersion": 1, "mappings": {
+            str(folded): {"email": "b@x.com", "organizationUuid": ""},
+        }}),
+        encoding="utf-8",
+    )
+    stale = MappingStore(backup)
+    assert stale.get(real)["email"] == "b@x.com"
+    assert stale.resolve(real / "src")[1]["email"] == "b@x.com"
 
 
 def test_normalize_path_applies_normcase(monkeypatch, tmp_path: Path):

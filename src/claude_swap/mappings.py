@@ -18,6 +18,7 @@ import json
 import os
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 from claude_swap.fsutil import replace_with_retry
@@ -29,12 +30,41 @@ SCHEMA_VERSION = 1
 def normalize_path(p: str | Path) -> str:
     """Normalize a path to a stable, comparable mapping key.
 
-    Expands ``~``, makes the path absolute, resolves symlinks, and applies
-    ``os.path.normcase`` (case-folding on Windows, a no-op on POSIX) so the
-    same directory always produces the same key regardless of how it was typed.
+    Expands ``~``, makes the path absolute, and resolves symlinks. On macOS the
+    stored directory name is used, so a case or Unicode-normalization variant
+    of the same directory is one key (``Path.resolve`` keeps the spelling you
+    typed). ``os.path.normcase`` folds case on Windows.
     """
     resolved = Path(p).expanduser().resolve()
+    if sys.platform == "darwin":
+        resolved = _darwin_stored_path(resolved)
     return os.path.normcase(str(resolved))
+
+
+def _darwin_stored_path(resolved: Path) -> Path:
+    # ponytail: listdir per component. getattrlist if map/run shows up in a profile.
+    current = Path(resolved.anchor)
+    for part in resolved.parts[1:]:
+        current = current / _stored_component(current, part)
+    return current
+
+
+def _stored_component(directory: Path, name: str) -> str:
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return name
+    if name in names:
+        return name
+    want = unicodedata.normalize("NFC", name).casefold()
+    hits = [
+        entry
+        for entry in names
+        if unicodedata.normalize("NFC", entry).casefold() == want
+    ]
+    if len(hits) == 1:
+        return hits[0]
+    return name
 
 
 class MappingStore:
@@ -56,7 +86,16 @@ class MappingStore:
         mappings = data.get("mappings", {})
         if not isinstance(mappings, dict):
             return {}
-        return {k: v for k, v in mappings.items() if isinstance(v, dict)}
+        normalized: dict[str, dict] = {}
+        for key, entry in mappings.items():
+            if not isinstance(entry, dict):
+                continue
+            try:
+                key = normalize_path(key)
+            except (OSError, ValueError):
+                pass
+            normalized[key] = entry
+        return normalized
 
     def all(self) -> dict[str, dict]:
         """Public alias for the full mapping table."""
