@@ -297,6 +297,10 @@ class TestSessionIdentity:
         self._write_identity(tmp_path, "other@x.com", "org-A")
         assert session_identity_drifted(tmp_path, "a@x.com", "org-A")
 
+    def test_email_case_is_not_drift(self, tmp_path):
+        self._write_identity(tmp_path, "A@x.com", "org-A")
+        assert not session_identity_drifted(tmp_path, "a@x.com", "org-A")
+
     def test_same_email_different_org_is_drift(self, tmp_path):
         # The j@ck.gg case: one email, two orgs — two distinct subscriptions.
         self._write_identity(tmp_path, "a@x.com", "org-B")
@@ -605,6 +609,10 @@ class TestIsSessionValid:
     def test_rejects_wrong_email(self, manager, tmp_path, monkeypatch, valid_payload):
         valid_payload["email"] = "other@example.com"
         assert not self.check(manager, tmp_path, monkeypatch, valid_payload)
+
+    def test_email_case_is_the_same_account(self, manager, tmp_path, monkeypatch, valid_payload):
+        valid_payload["email"] = "Account2@Example.com"
+        assert self.check(manager, tmp_path, monkeypatch, valid_payload)
 
     def test_rejects_wrong_org(self, manager, tmp_path, monkeypatch, valid_payload):
         valid_payload["orgId"] = "different-org"

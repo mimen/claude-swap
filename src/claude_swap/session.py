@@ -57,7 +57,7 @@ from claude_swap.exceptions import (
 )
 from claude_swap.fsutil import replace_with_retry
 from claude_swap.locking import FileLock
-from claude_swap.models import Platform
+from claude_swap.models import Platform, same_email
 from claude_swap.paths import get_default_global_config_path
 from claude_swap.printer import accent, dimmed, muted, warning
 from claude_swap.process_detection import ClaudeSession, scan_sessions
@@ -464,7 +464,7 @@ def session_identity_drifted(session_dir: Path, email: str, org_uuid: str) -> bo
     An in-session ``/login`` (e.g. after the slot's account hit its rate limit
     mid-session) re-points the profile's credential at another account while
     the profile directory keeps claiming the original slot. Comparison mirrors
-    ``_is_session_valid``: the email must match, the org only when both sides
+    ``_is_session_valid``: the email must match ignoring case, the org only when both sides
     have a value. An unreadable identity is NOT drift — missing metadata
     degrades to trusting the profile (its token family is normally the slot's
     freshest) rather than abandoning it over a broken ``.claude.json``.
@@ -473,7 +473,7 @@ def session_identity_drifted(session_dir: Path, email: str, org_uuid: str) -> bo
     if identity is None:
         return False
     profile_email, profile_org = identity
-    if profile_email != email:
+    if not same_email(profile_email, email):
         return True
     return bool(profile_org and org_uuid and profile_org != org_uuid)
 
@@ -1012,7 +1012,7 @@ class SessionManager:
         # method, and the probe env already drops those vars anyway.
         if status.get("authMethod") != "claude.ai":
             return "invalid"
-        if status.get("email") != email:
+        if not same_email(status.get("email"), email):
             return "invalid"
         # Lenient org check: only when both sides have a value, so schema
         # drift degrades to email-only validation instead of false negatives.
